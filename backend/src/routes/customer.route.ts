@@ -31,6 +31,11 @@ class CustomerRouter {
       authMiddleware,
       this.customerController.updatePassword
     );
+    this.router.patch(
+      "/:id/username",
+      authMiddleware,
+      this.customerController.updateUsername
+    );
 
     this.router.post(
       "/",

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { customerService } from "@/services/customer.service";
 
 import ChangePasswordModal from "@/components/dashboard/ChangePasswordModal";
+import EditCustomerUsernameModal from "@/components/dashboard/EditCustomerUsernameModal";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,7 +38,7 @@ import { toast } from "@/hooks/useToast";
 
 import { Customer } from "@/types/customer.type";
 
-import { Loader2, PlusIcon } from "lucide-react";
+import { Loader2, Pencil, PlusIcon } from "lucide-react";
 import { useDebounce } from "use-debounce";
 
 import { Badge } from "../ui/badge";
@@ -64,6 +65,7 @@ export default function UserListModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [usernameEditUser, setUsernameEditUser] = useState<User | null>(null);
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [pendingStatusChange, setPendingStatusChange] =
     useState<PendingStatusChange | null>(null);
@@ -102,6 +104,10 @@ export default function UserListModal({
   const openChangePassword = (user: User) => {
     setSelectedUser(user);
     setShowChangePassword(true);
+  };
+
+  const openEditUsername = (user: User) => {
+    setUsernameEditUser(user);
   };
 
   const closeChangePassword = () => {
@@ -281,6 +287,15 @@ export default function UserListModal({
                       <TableCell className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
                           <Button
+                            size="icon"
+                            variant="outline"
+                            aria-label={`Edit username for ${user.username}`}
+                            title="Edit username"
+                            onClick={() => openEditUsername(user)}
+                          >
+                            <Pencil />
+                          </Button>
+                          <Button
                             size="sm"
                             variant="outline"
                             onClick={() => openChangePassword(user)}
@@ -318,6 +333,19 @@ export default function UserListModal({
         open={showChangePassword}
         user={selectedUser}
         onClose={closeChangePassword}
+      />
+
+      <EditCustomerUsernameModal
+        open={usernameEditUser !== null}
+        user={usernameEditUser}
+        onClose={() => setUsernameEditUser(null)}
+        onSaved={(userId, username) => {
+          setUsers((prev) =>
+            prev.map((user) =>
+              user.id === userId ? { ...user, username } : user
+            )
+          );
+        }}
       />
 
       <AlertDialog

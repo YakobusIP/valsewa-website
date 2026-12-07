@@ -66,11 +66,25 @@ const createCustomerService = () => {
     }
   };
 
+  const updateUsername = async (id: number, username: string) => {
+    try {
+      const response = await interceptedAxios.patch<MessageResponse>(
+        `${BASE_PUBLIC_USER_URL}/${id}/username`,
+        { username }
+      );
+
+      return response.data;
+    } catch (error) {
+      throw new Error(handleAxiosError(error));
+    }
+  };
+
   return {
     fetchAll,
     create,
     setActiveStatus,
-    updatePassword
+    updatePassword,
+    updateUsername
   };
 };
 
