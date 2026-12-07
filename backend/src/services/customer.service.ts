@@ -1,5 +1,10 @@
 import { Prisma } from "@prisma/client";
-import { BadRequestError, InternalServerError } from "../lib/error";
+import {
+  BadRequestError,
+  InternalServerError,
+  NotFoundError,
+  PrismaUniqueError
+} from "../lib/error";
 import { prisma } from "../lib/prisma";
 import { addDays, subtractDays } from "../lib/utils";
 import { Metadata } from "../types/metadata.type";
@@ -96,6 +101,54 @@ export class CustomerService {
 
       return user;
     } catch (error) {
+      throw new InternalServerError((error as Error).message);
+    }
+  };
+
+  updateUsername = async (id: number, newUsername: string) => {
+    const username = typeof newUsername === "string" ? newUsername.trim() : "";
+
+    if (username.length < 3) {
+      throw new BadRequestError("Username must be at least 3 characters");
+    }
+
+    try {
+      const existing = await prisma.customer.findUnique({
+        where: { username },
+        select: { id: true }
+      });
+
+      if (existing && existing.id !== id) {
+        throw new PrismaUniqueError("Username already exists");
+      }
+
+      return await prisma.customer.update({
+        where: { id },
+        data: { username },
+        select: { id: true, username: true }
+      });
+    } catch (error) {
+      if (
+        error instanceof BadRequestError ||
+        error instanceof PrismaUniqueError
+      ) {
+        throw error;
+      }
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        throw new PrismaUniqueError("Username already exists");
+      }
+
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2025"
+      ) {
+        throw new NotFoundError("Customer not found");
+      }
+
       throw new InternalServerError((error as Error).message);
     }
   };

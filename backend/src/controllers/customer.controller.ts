@@ -35,6 +35,19 @@ export class CustomerController {
     }
   };
 
+  updateUsername = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const { id } = req.params;
+      const { username } = req.body;
+
+      await this.customerService.updateUsername(Number(id), username);
+
+      return res.status(200).json({ message: "Username updated" });
+    } catch (error) {
+      return next(error);
+    }
+  };
+
   createCustomer = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const { username, password } = req.body;
