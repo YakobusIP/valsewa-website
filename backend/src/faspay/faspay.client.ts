@@ -10,6 +10,7 @@ import {
   parseToLocalDateStr
 } from "../lib/utils";
 import { env } from "../lib/env";
+import { getContextLogger } from "../lib/request-context";
 
 export type CreateQrisPaymentRequest = {
   bookingId: string;
@@ -157,6 +158,39 @@ export class FaspayClient {
       .withTimeStamp(dateNow)
       .withBody(payload)
       .createPayment(generateLargeNumericId());
+
+    // Log only diagnostic fields. QR URLs, headers and the full response may
+    // contain payment data or credentials.
+    const data = response && typeof response === "object" ? response : {};
+    const cleanMessage = (value: unknown) =>
+      typeof value === "string"
+        ? value
+            .replace(/https?:\/\/\S+/gi, "[url]")
+            .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, "[email]")
+            .replace(/\d{5,}/g, "[number]")
+            .replace(/[A-Za-z0-9+/=_-]{32,}/g, "[redacted]")
+            .slice(0, 150)
+        : undefined;
+    const responseCode =
+      typeof data.responseCode === "string" && /^\d{7}$/.test(data.responseCode)
+        ? data.responseCode
+        : undefined;
+    const logger = getContextLogger({ component: "faspay" });
+    logger[responseCode?.startsWith("2") ? "info" : "warn"](
+      {
+        event: "faspay_qris_create_response",
+        provider: "faspay",
+        bookingId: request.bookingId,
+        paymentId: request.paymentId,
+        responseCode,
+        responseMessage: cleanMessage(data.responseMessage),
+        providerMessage: cleanMessage(data.message),
+        hasResponseCode: Boolean(responseCode),
+        hasReferenceNo: Boolean(data.referenceNo),
+        hasQrUrl: Boolean(data.qrUrl)
+      },
+      "Faspay QRIS creation response received"
+    );
 
     this.validateResponseCode(response);
 
